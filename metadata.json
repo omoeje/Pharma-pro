@@ -1,0 +1,5 @@
+{
+  "name": "PharmaFlow Inventory",
+  "description": "A comprehensive pharmaceutical inventory and stock management system with role-based access for Sellers, Admins, and Super Admins.",
+  "requestFramePermissions": []
+}
