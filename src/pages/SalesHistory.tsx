@@ -10,8 +10,10 @@ import {
 } from "lucide-react";
 import { Sale } from "../types";
 import { cn } from "../lib/utils";
+import { useAuth } from "../AuthContext";
 
 export const SalesHistory: React.FC = () => {
+  const { user } = useAuth();
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
   const [month, setMonth] = useState(new Date().getMonth() + 1);
@@ -19,9 +21,12 @@ export const SalesHistory: React.FC = () => {
   const [search, setSearch] = useState("");
 
   const fetchSales = async () => {
+    if (!user?.token) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/sales?month=${month}&year=${year}`);
+      const res = await fetch(`/api/sales?month=${month}&year=${year}`, {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      });
       const data = await res.json();
       setSales(data);
     } catch (error) {
@@ -33,7 +38,7 @@ export const SalesHistory: React.FC = () => {
 
   useEffect(() => {
     fetchSales();
-  }, [month, year]);
+  }, [month, year, user]);
 
   const filteredSales = sales.filter(s => 
     s.customerName.toLowerCase().includes(search.toLowerCase()) ||

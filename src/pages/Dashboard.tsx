@@ -27,9 +27,13 @@ export const Dashboard: React.FC = () => {
   const [inventory, setInventory] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("/api/sales/stats").then(res => res.json()).then(setStats);
-    fetch("/api/inventory").then(res => res.json()).then(setInventory);
-  }, []);
+    fetch("/api/sales/stats", {
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    }).then(res => res.json()).then(setStats);
+    fetch("/api/inventory", {
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    }).then(res => res.json()).then(setInventory);
+  }, [user]);
 
   const lowStockItems = inventory.filter(item => item.stock <= item.minThreshold);
 

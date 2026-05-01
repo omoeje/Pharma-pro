@@ -13,8 +13,10 @@ import {
 import { InventoryItem } from "../types";
 import { cn } from "../lib/utils";
 import { useSystem } from "../SystemContext";
+import { useAuth } from "../AuthContext";
 
 export const Inventory: React.FC = () => {
+  const { user } = useAuth();
   const { isPaused } = useSystem();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [search, setSearch] = useState("");
@@ -24,8 +26,10 @@ export const Inventory: React.FC = () => {
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/inventory").then(res => res.json()).then(setItems);
-  }, []);
+    fetch("/api/inventory", {
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    }).then(res => res.json()).then(setItems);
+  }, [user]);
 
   const filteredItems = items.filter(item => 
     item.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -39,23 +43,33 @@ export const Inventory: React.FC = () => {
     
     const response = await fetch(url, {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: { 
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${user?.token}`
+      },
       body: JSON.stringify(editingItem)
     });
 
     if (response.ok) {
       setIsModalOpen(false);
       setEditingItem(null);
-      fetch("/api/inventory").then(res => res.json()).then(setItems);
+      fetch("/api/inventory", {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      }).then(res => res.json()).then(setItems);
     }
   };
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
-    const response = await fetch(`/api/inventory/${itemToDelete}`, { method: "DELETE" });
+    const response = await fetch(`/api/inventory/${itemToDelete}`, { 
+      method: "DELETE",
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    });
     if (response.ok) {
       setItemToDelete(null);
-      fetch("/api/inventory").then(res => res.json()).then(setItems);
+      fetch("/api/inventory", {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      }).then(res => res.json()).then(setItems);
     }
   };
 

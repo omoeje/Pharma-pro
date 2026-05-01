@@ -25,8 +25,10 @@ export const POS: React.FC = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/inventory").then(res => res.json()).then(setInventory);
-  }, []);
+    fetch("/api/inventory", {
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    }).then(res => res.json()).then(setInventory);
+  }, [user]);
 
   const filteredItems = inventory.filter(item => 
     item.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -74,7 +76,10 @@ export const POS: React.FC = () => {
     setError("");
     const response = await fetch("/api/sales", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { 
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${user?.token}`
+      },
       body: JSON.stringify({
         items: cart.map(i => ({ id: i.item.id, quantity: i.quantity })),
         total,
@@ -88,7 +93,9 @@ export const POS: React.FC = () => {
       setCart([]);
       setCustomerName("");
       // Refresh inventory
-      fetch("/api/inventory").then(res => res.json()).then(setInventory);
+      fetch("/api/inventory", {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      }).then(res => res.json()).then(setInventory);
       setTimeout(() => setIsSuccess(false), 3000);
     } else {
       const data = await response.json();

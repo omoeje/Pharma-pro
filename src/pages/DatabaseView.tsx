@@ -10,8 +10,10 @@ import {
   FileText
 } from "lucide-react";
 import { cn } from "../lib/utils";
+import { useAuth } from "../AuthContext";
 
 export const DatabaseView: React.FC = () => {
+  const { user } = useAuth();
   const [dbData, setDbData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"inventory" | "sales" | "staff" | "audit" | "history">("inventory");
@@ -22,21 +24,26 @@ export const DatabaseView: React.FC = () => {
   const [resetSuccess, setResetSuccess] = useState(false);
 
   const fetchHistory = async () => {
-    const res = await fetch(`/api/sales?month=${historyMonth}&year=${historyYear}`);
+    const res = await fetch(`/api/sales?month=${historyMonth}&year=${historyYear}`, {
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    });
     const data = await res.json();
     setHistoryData(data);
   };
 
   useEffect(() => {
-    if (activeTab === "history") {
+    if (activeTab === "history" && user?.token) {
       fetchHistory();
     }
-  }, [activeTab, historyMonth, historyYear]);
+  }, [activeTab, historyMonth, historyYear, user]);
 
   const fetchDb = async () => {
+    if (!user?.token) return;
     setIsLoading(true);
     try {
-      const res = await fetch("/api/database");
+      const res = await fetch("/api/database", {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      });
       const data = await res.json();
       setDbData(data);
     } catch (error) {
@@ -48,16 +55,22 @@ export const DatabaseView: React.FC = () => {
 
   useEffect(() => {
     fetchDb();
-  }, []);
+  }, [user]);
 
   const handlePause = async () => {
-    const res = await fetch("/api/system/pause", { method: "POST" });
+    const res = await fetch("/api/system/pause", { 
+      method: "POST",
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    });
     const data = await res.json();
     setDbData((prev: any) => ({ ...prev, isSystemPaused: data.isSystemPaused }));
   };
 
   const handleReset = async () => {
-    const res = await fetch("/api/system/reset", { method: "POST" });
+    const res = await fetch("/api/system/reset", { 
+      method: "POST",
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    });
     if (res.ok) {
       setResetSuccess(true);
       setShowResetConfirm(false);

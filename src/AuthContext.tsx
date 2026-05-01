@@ -23,9 +23,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (response.ok) {
-      const userData = await response.json();
-      setUser(userData);
-      localStorage.setItem("pharma_user", JSON.stringify(userData));
+      const data = await response.json();
+      const { token, ...userData } = data;
+      const userWithToken = { ...userData, token };
+      setUser(userWithToken);
+      localStorage.setItem("pharma_user", JSON.stringify(userWithToken));
     } else {
       throw new Error("Invalid username or password");
     }

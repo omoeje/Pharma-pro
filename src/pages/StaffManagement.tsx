@@ -26,8 +26,10 @@ export const StaffManagement: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/staff").then(res => res.json()).then(setStaff);
-  }, []);
+    fetch("/api/staff", {
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    }).then(res => res.json()).then(setStaff);
+  }, [user]);
 
   const filteredStaff = staff.filter(s => 
     s.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -38,14 +40,19 @@ export const StaffManagement: React.FC = () => {
     e.preventDefault();
     const response = await fetch("/api/staff", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { 
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${user?.token}`
+      },
       body: JSON.stringify(newStaff)
     });
 
     if (response.ok) {
       setIsModalOpen(false);
       setNewStaff({ role: "seller" });
-      fetch("/api/staff").then(res => res.json()).then(setStaff);
+      fetch("/api/staff", {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      }).then(res => res.json()).then(setStaff);
     }
   };
 
@@ -59,10 +66,15 @@ export const StaffManagement: React.FC = () => {
       return;
     }
 
-    const response = await fetch(`/api/staff/${staffToDelete.id}`, { method: "DELETE" });
+    const response = await fetch(`/api/staff/${staffToDelete.id}`, { 
+      method: "DELETE",
+      headers: { "Authorization": `Bearer ${user?.token}` }
+    });
     if (response.ok) {
       setStaffToDelete(null);
-      fetch("/api/staff").then(res => res.json()).then(setStaff);
+      fetch("/api/staff", {
+        headers: { "Authorization": `Bearer ${user?.token}` }
+      }).then(res => res.json()).then(setStaff);
     }
   };
 
