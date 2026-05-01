@@ -21,11 +21,18 @@ declare global {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DATA_FILE = path.join(__dirname, "data.db.json");
-const JWT_SECRET = process.env.JWT_SECRET || "pharma-default-secret-change-me";
+const DATA_FILE = process.env.NODE_ENV === "production" 
+  ? "/data/data.db.json" 
+  : path.join(__dirname, "data.db.json");
 
 async function startServer() {
+  // Ensure directory exists in production for volume mounting
+  if (process.env.NODE_ENV === "production") {
+    await fs.ensureDir("/data");
+  }
+
   console.log("Starting PharmaFlow Backend Server...");
+  const JWT_SECRET = process.env.JWT_SECRET || "pharma-default-secret-change-me";
   const app = express();
   const PORT = 3000;
 
