@@ -26,34 +26,45 @@ const DATA_FILE = process.env.NODE_ENV === "production"
   : path.join(__dirname, "data.db.json");
 
 async function startServer() {
-  // Ensure directory exists in production for volume mounting
-  if (process.env.NODE_ENV === "production") {
-    await fs.ensureDir("/data");
-  }
-
   console.log("Starting PharmaFlow Backend Server...");
-  const JWT_SECRET = process.env.JWT_SECRET || "pharma-default-secret-change-me";
-  const app = express();
-  const PORT = 3000;
+  console.log("Environment:", process.env.NODE_ENV || "development");
+  console.log("Database Path:", DATA_FILE);
 
-  app.use(express.json());
+  // Ensure directory exists for persistence
+  try {
+    const dir = path.dirname(DATA_FILE);
+    await fs.ensureDir(dir);
+    console.log("Data directory ready:", dir);
+  } catch (err) {
+    console.error("Failed to create data directory:", err);
+  }
 
   // Data persistence helper
   const loadData = async () => {
-    if (await fs.pathExists(DATA_FILE)) {
-      const data = await fs.readJson(DATA_FILE);
-      // Ensure passwords are hashed if they are still "password123" (migration)
-      let modified = false;
-      for (const s of data.staff) {
-        if (s.password === "password123") {
-          s.password = await bcrypt.hash(s.password, 10);
-          modified = true;
+    try {
+      if (await fs.pathExists(DATA_FILE)) {
+        console.log("Loading existing database...");
+        const data = await fs.readJson(DATA_FILE);
+        // Ensure passwords are hashed if they are still "password123" (migration)
+        let modified = false;
+        for (const s of data.staff) {
+          if (s.password === "password123") {
+            console.log(`Hashing legacy password for user: ${s.username}`);
+            s.password = await bcrypt.hash(s.password, 10);
+            modified = true;
+          }
         }
+        if (modified) {
+          await fs.writeJson(DATA_FILE, data, { spaces: 2 });
+          console.log("Database migrated to hashed passwords.");
+        }
+        return data;
       }
-      if (modified) await fs.writeJson(DATA_FILE, data, { spaces: 2 });
-      return data;
+    } catch (err) {
+      console.error("Error reading database file, using defaults:", err);
     }
     
+    console.log("Creating new initial database...");
     // Initial data with hashed passwords
     const initialStaff = [
       { id: "1", name: "John Seller", email: "seller@pharma.com", username: "seller", password: await bcrypt.hash("password123", 10), role: "seller" },
@@ -81,11 +92,24 @@ async function startServer() {
       auditTrail: [],
       isSystemPaused: false
     };
-    await fs.writeJson(DATA_FILE, initialData, { spaces: 2 });
+    try {
+      await fs.writeJson(DATA_FILE, initialData, { spaces: 2 });
+      console.log("Initial database saved to", DATA_FILE);
+    } catch (err) {
+      console.error("Failed to save initial database:", err);
+    }
     return initialData;
   };
 
   let db = await loadData();
+  console.log("Database initialized with staff count:", db.staff.length);
+  console.log("Available usernames:", db.staff.map(s => s.username).join(", "));
+
+  const JWT_SECRET = process.env.JWT_SECRET || "pharma-default-secret-change-me";
+  const app = express();
+  const PORT = 3000;
+
+  app.use(express.json());
 
   const saveData = async () => {
     await fs.writeJson(DATA_FILE, db, { spaces: 2 });
@@ -149,15 +173,23 @@ async function startServer() {
 
   app.post("/api/login", async (req, res) => {
     const { username, password } = req.body;
+    console.log(`Login attempt for username: ${username}`);
     const user = db.staff.find(s => s.username === username);
     
-    if (user && await bcrypt.compare(password, user.password)) {
-      const { password, ...userWithoutPassword } = user;
-      const token = jwt.sign(userWithoutPassword, JWT_SECRET, { expiresIn: "24h" });
-      res.json({ ...userWithoutPassword, token });
+    if (user) {
+      const isMatch = await bcrypt.compare(password, user.password);
+      console.log(`User found. Password match: ${isMatch}`);
+      if (isMatch) {
+        const { password, ...userWithoutPassword } = user;
+        const token = jwt.sign(userWithoutPassword, JWT_SECRET, { expiresIn: "24h" });
+        res.json({ ...userWithoutPassword, token });
+        return;
+      }
     } else {
-      res.status(401).json({ error: "Invalid credentials" });
+      console.log(`User not found: ${username}`);
     }
+    
+    res.status(401).json({ error: "Invalid credentials" });
   });
 
   app.get("/api/inventory", (req, res) => res.json(db.inventory));
