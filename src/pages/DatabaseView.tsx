@@ -18,9 +18,11 @@ export const DatabaseView: React.FC = () => {
   const [historyMonth, setHistoryMonth] = useState(new Date().getMonth() + 1);
   const [historyYear, setHistoryYear] = useState(new Date().getFullYear());
   const [historyData, setHistoryData] = useState<any[]>([]);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState(false);
 
   const fetchHistory = async () => {
-    const res = await fetch(`/api/sales/history?month=${historyMonth}&year=${historyYear}`);
+    const res = await fetch(`/api/sales?month=${historyMonth}&year=${historyYear}`);
     const data = await res.json();
     setHistoryData(data);
   };
