@@ -22,7 +22,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const DATA_FILE = process.env.NODE_ENV === "production" 
-  ? "/data/data.db.json" 
+  ? path.join(process.cwd(), "data", "data.db.json") 
   : path.join(__dirname, "data.db.json");
 
 async function startServer() {
@@ -107,9 +107,13 @@ async function startServer() {
 
   const JWT_SECRET = process.env.JWT_SECRET || "pharma-default-secret-change-me";
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json());
+  
+  // Health checks for Railway/Cloud Run
+  app.get("/health", (req, res) => res.status(200).send("OK"));
+  app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 
   const saveData = async () => {
     await fs.writeJson(DATA_FILE, db, { spaces: 2 });
@@ -301,6 +305,12 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    console.log("Serving static files from:", distPath);
+    if (!fs.existsSync(distPath)) {
+      console.warn("WARNING: /dist folder not found! Build might have failed.");
+    } else {
+      console.log("Dist folder exists. Contents:", fs.readdirSync(distPath));
+    }
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
